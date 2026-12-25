@@ -18,4 +18,11 @@ All notable changes for every phase of `local-skydive` are documented here.
 ## Phase 3: Verified Opensky Windows Installer
 - Added `scripts/Install-Opensky.ps1` to fetch the latest `saadkamal/opensky` Windows x64 installer, validate SHA-256 against both `SHA256SUMS` and the GitHub release digest, report Authenticode signature status, and install Opensky cleanly.
 
+## Phase 4: Launcher, One-Command Setup & Real Benchmarks
+- Added `scripts/Launch-Opensky.ps1` to verify/start loopback Ollama, locate `Opensky.exe` cleanly (including Start Menu shortcut fallback), launch the app, and print the offline setup checklist.
+- Added `scripts/Setup-All.ps1` as the one-command end-to-end orchestrator for new Windows users.
+- Added `docs/BENCHMARKS.md` with real measured cold, cached-warm, and uncached-warm vision latency and RAM readings on reference hardware (i5-13420H, Intel UHD Graphics, 15.7 GB RAM).
+- Updated `README.md` with verified `Opensky 0.9.15` Authenticode signer details and benchmark summary.
+
+
 

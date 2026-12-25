@@ -26,7 +26,7 @@ See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for real measured latency numbers o
 | Your Hardware | Recommended Model | Expected Local Experience |
 | :--- | :--- | :--- |
 | **8 GB RAM, CPU / iGPU** | `qwen3-vl:2b-instruct` (~1.9 GB) | Works with other heavy apps closed; slower steps (~6 to 15 s/step) |
-| **16 GB RAM, CPU / Intel UHD iGPU** *(reference setup)* | **`qwen3-vl:2b-instruct`** | Best balance (~1.9 GB download, fits safely in RAM); optional upgrade test: `qwen3-vl:4b-instruct` (~3.3 GB) with heavy apps closed |
+| **16 GB RAM, CPU / Intel UHD iGPU** *(reference setup)* | **`qwen3-vl:2b-instruct`** | ~30 tok/s text generation, ~24 s per fresh vision frame on CPU, ~2.3 GB RAM used; optional upgrade test: `qwen3-vl:4b-instruct` (~3.3 GB) with heavy apps closed |
 | **8 to 12 GB+ dedicated GPU VRAM** | `qwen3-vl:4b-instruct` or `qwen3-vl:8b` | Much faster step loops and higher accuracy on dense screens |
 | **24 GB+ dedicated GPU VRAM** | `OpenSkydive-9B-preview` or `qwen3-vl:30b` | Near real-time local agent performance |
 
@@ -157,6 +157,10 @@ local-skydive/
 `-- tests/
     `-- Scripts.Tests.ps1     # Zero-dependency syntax and contract test suite
 ```
+
+## Verified Release
+
+- `scripts/Install-Opensky.ps1`: verified against `Opensky 0.9.15` (valid Authenticode signature from `Monstar Lab Pte Ltd`, dual SHA-256 verification against `SHA256SUMS` and GitHub release digest).
 
 ## License
 
