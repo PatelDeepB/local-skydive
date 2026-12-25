@@ -1,0 +1,26 @@
+# Downloaded installers and binaries (never commit large executables)
+downloads/
+*.exe
+*.msi
+*.zip
+*.blockmap
+SHA256SUMS
+latest*.yml
+
+# Temporary benchmark images and logs
+logs/
+tmp/
+*.png
+*.jpg
+*.jpeg
+
+# Local environment overrides and secrets
+.env
+.env.*
+*.local.json
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
