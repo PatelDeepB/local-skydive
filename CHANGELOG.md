@@ -15,3 +15,7 @@ All notable changes for every phase of `local-skydive` are documented here.
 - Added `scripts/Setup-OllamaModel.ps1` to verify/start loopback Ollama and pull `qwen3-vl:2b-instruct` (or a custom tag).
 - Added `scripts/Test-VisionModel.ps1` to generate a temporary synthetic UI image, test Ollama vision accuracy and timing, and clean up temp files.
 
+## Phase 3: Verified Opensky Windows Installer
+- Added `scripts/Install-Opensky.ps1` to fetch the latest `saadkamal/opensky` Windows x64 installer, validate SHA-256 against both `SHA256SUMS` and the GitHub release digest, report Authenticode signature status, and install Opensky cleanly.
+
+
