@@ -10,3 +10,8 @@ All notable changes for every phase of `local-skydive` are documented here.
 - Added `docs/ARCHITECTURE.md` with a 100% local loopback Mermaid diagram and privacy/safety boundaries.
 - Added `scripts/Check-System.ps1` for read-only hardware, tool, and Ollama model auditing (supports `-AsJson`).
 - Added `tests/Scripts.Tests.ps1` for zero-dependency AST syntax, docstring, strict-mode, path-hygiene, and JSON contract checks.
+
+## Phase 2: Ollama Vision Model Setup & Benchmark
+- Added `scripts/Setup-OllamaModel.ps1` to verify/start loopback Ollama and pull `qwen3-vl:2b-instruct` (or a custom tag).
+- Added `scripts/Test-VisionModel.ps1` to generate a temporary synthetic UI image, test Ollama vision accuracy and timing, and clean up temp files.
+
