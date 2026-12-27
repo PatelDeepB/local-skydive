@@ -36,6 +36,14 @@ All notable changes for every phase of `local-skydive` are documented here.
 - Added `tests/test_uia_bridge.py` and `tests/test_tier2_uia.py`.
 - Updated `.gitignore` for Python cache artifacts and untracked accidental `__pycache__/*.pyc` files.
 
+## Phase C (v0.2.0): Cropped Vision Fallback & Full 3-Tier Router
+- Added `src/local_skydive/image_utils.py` (window-region capture, aspect-preserving `<=640 px` JPEG resize, `[0..1000]` to pixel coordinate mapping).
+- Added `src/local_skydive/tier3_vision.py` (local `qwen3.5:2b` cropped vision fallback + optional free-tier Google AI Studio Flash fallback guarded against known paid models).
+- Added `src/local_skydive/router.py` (`DesktopRouter` orchestrating Tier 1 -> Tier 2 -> Tier 3 with kill switch, sensitive-window block, confirmation gate, dry-run, and structured JSON telemetry).
+- Updated `src/local_skydive/cli.py` to run the full 3-tier router and added `uia` inspector command.
+- Added `tests/test_tier3_vision.py` and `tests/test_router.py`.
+
+
 
 
 
