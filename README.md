@@ -1,138 +1,91 @@
-# Local Skydive (Windows, 100% Offline, Zero Cost)
+# Local Skydive (Text-First, Vision-Last Windows Desktop Agent)
 
-A beginner-friendly, reproducible Windows setup for running a **free, 100% local open-source alternative to OpenAI Skydive** using **[Opensky](https://github.com/saadkamal/opensky)** + **[Ollama](https://ollama.com/)** + **`qwen3-vl:2b-instruct`** + Opensky's built-in local speech recognition.
+**Local Skydive v0.2.0** solves the core problem that makes naive open-source OpenAI Skydive clones painfully slow on normal laptops (Intel/AMD integrated graphics, 16 GB RAM, no NVIDIA GPU).
 
-No subscription. No cloud API key. No screenshots or microphone audio leaving your PC. No C++ compiler required.
+Instead of sending a full 1080p screenshot to a Vision LLM for every single action (25+ seconds per step on CPU, or burning through 50/day free cloud quotas in minutes), Local Skydive routes every request through a **3-tier hybrid architecture**:
+
+1. **Tier 1: Instant Local Engine** (`0` LLM calls, **`~1 ms`**, 100% offline)
+   Apps (Start Menu `.lnk` + fuzzy match), URLs, folders, volume/mute, media controls, window snap/minimize/maximize, scrolling, hotkeys, Downloads sorting.
+2. **Tier 2: Windows UI Automation + `qwen3.5:2b`** (`~0.3 ms` direct match, **`~6.6 to 9.1 s`** text-only LLM fallback, **zero screenshot**)
+   Uses Microsoft-signed PowerShell + `UIAutomationClient` (works cleanly under Windows 11 Smart App Control!) to read real buttons, inputs, links, and tabs from the foreground window only (password fields excluded). Uses **`qwen3.5:2b`** with `think: false` and strict JSON schema.
+3. **Tier 3: Smart Cropped Vision Fallback** (triggered **only** for unlabeled canvas icons or pixel questions)
+   Captures only the active window region, resizes to `<= 640 px` JPEG q70 (~3.7 KB!), and maps normalized `[0..1000]` coordinates back to exact Windows pixels. Uses local **`qwen3.5:2b`** by default, or an optional free-tier **Google AI Studio (`gemini-3.8-flash`)** key with an explicit paid-model guardrail blocking `gemini-4-neon`, `gemini-4-carbon`, `amazon/nova-*`, and other paid routes.
+
+Also includes a **responsive local Web HUD** (`http://127.0.0.1:8765`) with optional **offline voice input** via `faster-whisper`!
 
 ---
 
-## Why This Stack?
+## Real Benchmarks (i5-13420H, Intel UHD Integrated GPU, 16 GB RAM)
 
-| Decision | Choice | Reason |
+| Approach | Latency | Accuracy / Notes |
 | :--- | :--- | :--- |
-| Desktop agent | **Opensky** (MIT, signed Windows x64 installer) | First-class Windows support, built-in local speech recognition, and **Windows UI Automation** (passes a numbered list of real buttons/fields/tabs to the model so small 2B models click accurately instead of guessing raw pixels) |
-| Local model runner | **Ollama** (`127.0.0.1:11434/v1`) | Easy one-command model management, loopback-only local OpenAI-compatible API |
-| Default vision model | **`qwen3-vl:2b-instruct`** (~1.9 GB) | Explicitly validated by Opensky's author (7/7 UI pointing test), beats older `qwen2.5-vl:3b`, and runs comfortably on laptops with **16 GB RAM and integrated graphics only** |
-| Safety default | Confirm every click & keystroke | Prevents unintended actions while testing; password fields are also excluded by UI Automation |
+| Old naive Ollama vision (`qwen3-vl:2b-instruct`, forced 1024 min tokens) | `24,960 ms` (`24.96 s`) | 100% on synthetic 3-button PNG; burns ~1,300 CPU-s under load |
+| Opensky built-in `llama-server.exe` (`qwen3-vl:2b-instruct`, 242 tokens) | `7,730 ms` (`7.73 s`) | 3.2x faster than Ollama without `--image-min-tokens 1024` |
+| **Tier 1 Instant (`open Notepad`, dry-run)** | **`1.19 ms`** | **0 LLM calls**, exact deterministic execution |
+| **Tier 2 Direct UIA Match (`click the Save button`)** | **`0.3 ms` match** (`634 ms` cold PS capture) | **0 LLM calls**, exact Windows bounding box |
+| **Tier 2 `qwen3.5:2b` (`think: false`, text-only)** | **`6.6` to `9.1 s`** | 4/5 exact/safe, **0 misclicks** |
+| **Tier 3 Cropped `640x360` JPEG (`3.7 KB`) `qwen3.5:2b`** | **`13.3 s`** | Clicked **`(718, 338)`** vs expected **`(720, 330)`** |
 
-See [docs/RESEARCH.md](docs/RESEARCH.md) for the full comparison against Freefall, DeskDive, Dive Makeup, OpenDive, Zero, UI-TARS, and OpenSkydive-9B-preview.
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the offline loop works.
-See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for real measured latency numbers on reference hardware.
-
----
-
-## Hardware Compatibility Guide
-
-| Your Hardware | Recommended Model | Expected Local Experience |
-| :--- | :--- | :--- |
-| **8 GB RAM, CPU / iGPU** | `qwen3-vl:2b-instruct` (~1.9 GB) | Works with other heavy apps closed; slower steps (~6 to 15 s/step) |
-| **16 GB RAM, CPU / Intel UHD iGPU** *(reference setup)* | **`qwen3-vl:2b-instruct`** | ~30 tok/s text generation, ~24 s per fresh vision frame on CPU, ~2.3 GB RAM used; optional upgrade test: `qwen3-vl:4b-instruct` (~3.3 GB) with heavy apps closed |
-| **8 to 12 GB+ dedicated GPU VRAM** | `qwen3-vl:4b-instruct` or `qwen3-vl:8b` | Much faster step loops and higher accuracy on dense screens |
-| **24 GB+ dedicated GPU VRAM** | `OpenSkydive-9B-preview` or `qwen3-vl:30b` | Near real-time local agent performance |
-
-> **Reality check:** OpenAI Skydive streams live video to data-center GPUs. A local zero-cost agent on CPU/integrated graphics runs a turn-based loop (screenshot + UI tree + local vision model), so expect several seconds per step rather than instant real-time video speed.
+See full details in [docs/BENCHMARKS.md](docs/BENCHMARKS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
-## Prerequisites
+## Quick Start (Free, 100% Local)
 
+### 1. Prerequisites
 - **Windows 10 or 11 (x64)**
-- **PowerShell 5.1+** (built into Windows)
-- **At least 6 GB free disk space** (for Opensky installer + `qwen3-vl:2b-instruct` model)
-- **Ollama** (if not installed yet, the setup script prints the install command or runs `winget install Ollama.Ollama`)
+- **Python 3.11+**
+- **[Ollama](https://ollama.com/)** installed locally
 
----
-
-## Quick Start (One Command)
-
-1. Clone this repository and open PowerShell in its folder:
-
-   ```powershell
-   git clone https://github.com/PatelDeepB/local-skydive.git
-   cd local-skydive
-   ```
-
-2. Run the full automated setup (system check, Ollama vision model pull, SHA-256 verified Opensky install, vision smoke test, and launch):
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\Setup-All.ps1
-   ```
-
-3. Complete the **2-minute first-run setup inside Opensky** (see [Post-Install Opensky Settings](#post-install-opensky-settings) below).
-
----
-
-## Step-by-Step Phase Commands
-
-If you prefer running each phase individually:
+### 2. Clone, Install, and Pull `qwen3.5:2b`
 
 ```powershell
-# Phase 1: Inspect OS, CPU, GPU, RAM, disk, Ollama, and recommended model tier
-powershell -ExecutionPolicy Bypass -File .\scripts\Check-System.ps1
-
-# Phase 2: Ensure Ollama is running and pull qwen3-vl:2b-instruct
-powershell -ExecutionPolicy Bypass -File .\scripts\Setup-OllamaModel.ps1
-
-# Phase 2b: Benchmark vision latency & basic UI grounding on localhost:11434
-powershell -ExecutionPolicy Bypass -File .\scripts\Test-VisionModel.ps1
-
-# Phase 3: Download latest signed Opensky Windows installer, verify SHA-256, and install
-powershell -ExecutionPolicy Bypass -File .\scripts\Install-Opensky.ps1
-
-# Phase 4: Launch Opensky (auto-checks Ollama is running)
-powershell -ExecutionPolicy Bypass -File .\scripts\Launch-Opensky.ps1
+git clone https://github.com/PatelDeepB/local-skydive.git
+cd local-skydive
+pip install -e ".[voice,dev]"
+ollama pull qwen3.5:2b
 ```
 
-To try the larger model later (close heavy browser/IDE tabs first on 16 GB RAM):
+### 3. Verify Your Setup
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\Setup-OllamaModel.ps1 -Model "qwen3-vl:4b-instruct"
-powershell -ExecutionPolicy Bypass -File .\scripts\Test-VisionModel.ps1 -Model "qwen3-vl:4b-instruct"
+local-skydive doctor
+local-skydive uia
+pytest
+```
+
+### 4. Launch the Local HUD (or Run Commands via CLI)
+
+```powershell
+# Opens the responsive HUD at http://127.0.0.1:8765
+local-skydive hud
+
+# Or run single commands directly
+local-skydive run "open Notepad" --dry-run
+local-skydive run "mute"
+local-skydive run "click the Save button"
 ```
 
 ---
 
-## Post-Install Opensky Settings
+## Optional: Switching Models or Enabling Free Cloud Vision Fallback
 
-When Opensky opens for the first time, pick **one** of these two 100% offline options:
-
-### Option A: Use Your Ollama Server *(Recommended if you already run Ollama)*
-1. Choose **Connect your own server** (or go to **Settings -> Your AI -> Switch**).
-2. Enter base URL: `http://localhost:11434/v1`
-3. Press **Connect**, select **`qwen3-vl:2b-instruct`**, and press **Continue**.
-4. Leave API key blank.
-5. Keep speech recognition local (Windows installers include local speech recognition out of the box).
-6. Go to **Settings** and set **Ask before** to **Every click and keystroke** while testing.
-
-### Option B: Zero-External-Tools Mode *(Opensky Built-In Local Model)*
-1. Choose **Keep it on this PC** during setup.
-2. Opensky downloads its own pinned ~1.9 GB local vision model once and runs offline with built-in speech recognition. *(Note: this downloads a separate copy in addition to Ollama's model.)*
-
-### Safe First Tests Inside Opensky
-1. **Highlight / read-only test** (does not click): `point to the Start button` or `highlight the Save button`
-2. **UI action test** (with click confirmation ON): `Open Notepad and type local skydive test`
-3. **Voice test**: Say `stop` or press `Escape` anytime to halt execution immediately.
-
----
-
-## Automated Tests
-
-Verify script syntax, strict-mode compliance, docstrings, safety rules (no hardcoded user paths), and `Check-System.ps1` JSON output:
+All settings are controlled through environment variables (no secrets ever committed):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tests\Scripts.Tests.ps1
+# Use a smaller/faster or larger/smarter Qwen 3.5 model locally
+$env:LOCAL_SKYDIVE_TEXT_MODEL = "qwen3.5:0.8b"   # or "qwen3.5:4b"
+$env:LOCAL_SKYDIVE_VISION_MODEL = "qwen3.5:2b"
+
+# Optional Tier 3 cloud fallback (Google AI Studio free tier, no credit card)
+# Note: Only used when Tier 1 & Tier 2 cannot solve the request!
+$env:GEMINI_API_KEY = "your-aistudio-key"
+$env:LOCAL_SKYDIVE_GEMINI_MODEL = "gemini-3.8-flash"
 ```
 
----
+> **Free-only guardrail:** Paid models (`gemini-4-neon`, `gemini-4-carbon`, `gemini-4-argon`, `amazon/nova-*`, `gpt-4/5/6`, `claude-*`) are blocked automatically unless you explicitly disable `free_only_guardrail`.
 
-## Troubleshooting
-
-- **"None of its models can see pictures"**: Your installed Ollama models are text-only. Run `.\scripts\Setup-OllamaModel.ps1` to pull `qwen3-vl:2b-instruct`.
-- **Cannot click inside an Administrator window**: Like other user-mode Windows agents, Opensky cannot control elevated ("Run as Administrator") apps. Test against normal apps like Notepad or File Explorer.
-- **Ollama not running**: Start Ollama from the Start Menu or run `.\scripts\Launch-Opensky.ps1`, which starts `ollama serve` automatically if port `11434` is closed.
-- **Custom Ollama port**: If Ollama runs on another port (for example `11435`), set `$env:OPENSKY_OLLAMA_PORT = '11435'` before launching Opensky and enter `http://localhost:11435/v1` in Settings.
-- **Slow step latency on integrated graphics**: Close extra browser tabs, keep context modest (`4096`), and prefer `qwen3-vl:2b-instruct` over larger models. On 48-EU Intel UHD Graphics, pure CPU AVX2 inference is often as fast as or faster than Vulkan offload.
-- **Voice stuck on "Starting voice..."**: Check Windows Microphone privacy settings and verify another app is not holding exclusive control of the microphone.
+> **Privacy note:** In default 100% local mode, zero screenshots, UI trees, or voice clips leave `127.0.0.1`. Password fields and sensitive windows (Bitwarden, 1Password, KeePass, banking titles) are blocked automatically.
 
 ---
 
@@ -140,28 +93,35 @@ powershell -ExecutionPolicy Bypass -File .\tests\Scripts.Tests.ps1
 
 ```text
 local-skydive/
-|-- README.md                 # Beginner setup guide and post-install checklist
-|-- CHANGELOG.md              # Phase-by-phase change log
-|-- LICENSE                   # MIT License
+|-- pyproject.toml
+|-- README.md
+|-- CHANGELOG.md
 |-- docs/
-|   |-- RESEARCH.md           # Ecosystem comparison and model benchmark research
-|   |-- ARCHITECTURE.md       # Offline loopback architecture diagram
-|   `-- BENCHMARKS.md         # Recorded latency and accuracy test results
-|-- scripts/
-|   |-- Check-System.ps1      # Hardware, tools, and Ollama vision model audit
-|   |-- Setup-OllamaModel.ps1 # Starts Ollama and pulls the chosen Qwen3-VL model
-|   |-- Test-VisionModel.ps1  # Synthetic UI image benchmark against localhost:11434
-|   |-- Install-Opensky.ps1   # Downloads signed Opensky installer + SHA-256 check
-|   |-- Launch-Opensky.ps1    # Ensures Ollama is up and launches Opensky
-|   `-- Setup-All.ps1         # One-command orchestrator for new users
-`-- tests/
-    `-- Scripts.Tests.ps1     # Zero-dependency syntax and contract test suite
+|   |-- ARCHITECTURE.md
+|   |-- BENCHMARKS.md
+|   `-- RESEARCH.md
+|-- native/
+|   `-- uia_helper.ps1          # Smart-App-Control-safe Windows UI Automation reader
+|-- src/local_skydive/
+|   |-- models.py               # Strict Pydantic domain types & typed errors
+|   |-- config.py               # Qwen 3.5 defaults & paid-model blocklist
+|   |-- logger.py               # Structured JSON logger with trace IDs
+|   |-- safety.py               # Risk gating, sensitive-window block, Esc+Esc kill switch
+|   |-- windows_actions.py      # Native Win32/ctypes actions & Start Menu indexer
+|   |-- tier1_instant.py        # 0-LLM deterministic instant command router
+|   |-- uia_bridge.py           # Runs native/uia_helper.ps1 and formats compact prompt
+|   |-- ollama_client.py        # Loopback Ollama client (think: false, strict JSON)
+|   |-- tier2_uia.py            # Direct UIA match + Qwen 3.5 action planner
+|   |-- image_utils.py          # Cropped <=640px JPEG encoding & [0..1000] mapping
+|   |-- tier3_vision.py         # Cropped Qwen 3.5 or free Gemini Flash fallback
+|   |-- router.py               # Full Tier 1 -> Tier 2 -> Tier 3 orchestrator
+|   |-- voice.py                # Optional offline faster-whisper transcription
+|   |-- server.py               # Loopback FastAPI (/api/v1/ + /health + HUD)
+|   |-- cli.py                  # Typer CLI (run, hud, uia, apps, doctor)
+|   `-- static/                 # Responsive, semantic HTML/CSS/JS HUD
+`-- tests/                      # Unit & API tests (pytest)
 ```
-
-## Verified Release
-
-- `scripts/Install-Opensky.ps1`: verified against `Opensky 0.9.15` (valid Authenticode signature from `Monstar Lab Pte Ltd`, dual SHA-256 verification against `SHA256SUMS` and GitHub release digest).
 
 ## License
 
-MIT License. Upstream **[Opensky](https://github.com/saadkamal/opensky)** is MIT licensed by Saad Kamal; **Ollama** and **Qwen3-VL** weights retain their own upstream licenses.
+MIT License.

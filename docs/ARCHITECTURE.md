@@ -1,41 +1,37 @@
-# Architecture (100% Local Loopback)
+# Architecture: Text-First, Vision-Last 3-Tier Router
 
-Everything runs locally on your Windows PC. No screenshots, UI element lists, text prompts, or microphone recordings leave `127.0.0.1`.
+Local Skydive avoids calling a vision model for every desktop step by routing each command to the fastest, cheapest tier that can safely solve it.
 
 ```mermaid
 flowchart TD
-    User["User (Voice or Text)"] --> Opensky["Opensky Desktop App (Windows x64)"]
-    User -->|Mic Audio| Speech["Built-in Local Speech Recognition (whisper.cpp)"]
-    Speech -->|Transcript Text| Opensky
+    User["User (HUD, Voice, or CLI)"] --> Voice["Optional Local faster-whisper STT"]
+    Voice --> Router["DesktopRouter + Esc+Esc Kill Switch"]
+    User --> Router
 
-    Opensky -->|Foreground Window Only| UIA["Windows UI Automation Helper (.NET csc.exe)"]
-    UIA -->|"Numbered Controls (Passwords Excluded)"| Opensky
-    Opensky -->|Screenshot Capture| Screen["Primary Display Frame"]
-    Screen --> Opensky
+    Router --> T1{"Tier 1: Deterministic Engine"}
+    T1 -->|"Match (< 2 ms, 0 LLM)"| Safety["Safety & Confirmation Gate"]
+    T1 -->|"No Match"| UIA["Windows UI Automation (uia_helper.ps1)"]
 
-    Opensky -->|"POST http://localhost:11434/v1/chat/completions"| Ollama["Ollama Local Server (127.0.0.1:11434)"]
-    Ollama --> Model["qwen3-vl:2b-instruct (~1.9 GB)"]
-    Model -->|"Action or Label"| Ollama
-    Ollama --> Opensky
+    UIA --> Sensitive{"Sensitive Window?"}
+    Sensitive -->|"Yes"| Block["Blocked (SafetyBlockedError)"]
+    Sensitive -->|"No"| Direct{"Direct UIA Control Match?"}
+    Direct -->|"Yes (0 LLM, < 1 ms)"| Safety
+    Direct -->|"No"| T2["Tier 2: Ollama qwen3.5:2b (think: false, strict JSON)"]
 
-    Opensky --> Gate{"User Confirmation Gate"}
-    Gate -->|"Approved / Label-Only"| OS["Mouse / Keyboard / Screen Overlay"]
-    Gate -->|"Denied / Escape / Stop"| Halt["Immediate Stop"]
+    T2 -->|"click_control / type_in_control / answer"| Safety
+    T2 -->|"escalate_vision"| Crop["Cropped Window JPEG (<=640 px, q70)"]
+    Crop --> T3["Tier 3: Local qwen3.5:2b OR Free Gemini Flash"]
+    T3 --> Safety
+
+    Safety -->|"Approved"| Win32["Win32 / ctypes Execution"]
+    Safety -->|"Confirm Required"| Prompt["User Approve / Cancel"]
+    Safety -->|"Dry Run"| Preview["Return Planned Action Only"]
 ```
 
-## Key Privacy & Safety Boundaries
+## Why This Design Survives Windows 11 & Modest Laptops
 
-1. **Loopback-only traffic**: Ollama listens on `127.0.0.1:11434` and Opensky rejects HTTP redirects on local server routes.
-2. **Foreground-only UI reading**: Opensky's Windows UI Automation helper inspects only the active foreground window and excludes password input fields.
-3. **Human-in-the-loop gate**: During setup we enable **Ask before: Every click and keystroke** so you can verify behavior before granting broader control.
-4. **No Admin-window access**: User-mode execution prevents the agent from clicking inside elevated Administrator windows.
-5. **No cloud fallback**: Local server routes in Opensky do not silently fall back to any cloud provider if Ollama is stopped.
-
-## Scripts & Separation of Concerns
-
-- `scripts/Check-System.ps1`: Read-only hardware, tool, and Ollama model inspection (zero mutations).
-- `scripts/Setup-OllamaModel.ps1`: Starts Ollama if needed and pulls the selected vision model.
-- `scripts/Test-VisionModel.ps1`: Synthesizes a clean labeled UI image in `%TEMP%`, sends it to Ollama's OpenAI-compatible `/v1` API, and measures load time, prompt eval latency, generation speed, and grounding accuracy.
-- `scripts/Install-Opensky.ps1`: Queries GitHub Releases for `saadkamal/opensky`, downloads the signed Windows x64 setup executable into gitignored `downloads/`, validates its SHA-256 hash against `SHA256SUMS` and the GitHub release digest, and runs the installer.
-- `scripts/Launch-Opensky.ps1`: Ensures Ollama is running and launches the installed Opensky desktop app.
-- `scripts/Setup-All.ps1`: Orchestrates the full end-to-end flow for a new user.
+1. **Smart App Control compatible**: `native/uia_helper.ps1` runs inside Microsoft-signed `powershell.exe` instead of compiling an unsigned `.exe` to disk (which triggers `WinError 4551` under Windows 11 Smart App Control).
+2. **Zero screenshot tax for standard apps**: Tier 1 and Tier 2 handle app launches, system controls, window management, and labeled UI clicks without encoding images.
+3. **Aggressive vision cropping**: When Tier 3 actually fires, it captures only the active window region and downscales to `<= 640 px` JPEG q70 (~3.7 KB instead of multi-MB PNGs).
+4. **Modern compact model family**: Defaults to `qwen3.5:2b` with `think: false` and JSON-schema grammar enforcement to prevent runaway reasoning tokens.
+5. **Strict safety boundaries**: Password fields are never read, sensitive window titles (Bitwarden, 1Password, KeePass, banking) raise `SafetyBlockedError`, risky actions require explicit confirmation, and paid cloud models are blocked under `free_only_guardrail`.

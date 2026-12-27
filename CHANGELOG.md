@@ -43,6 +43,14 @@ All notable changes for every phase of `local-skydive` are documented here.
 - Updated `src/local_skydive/cli.py` to run the full 3-tier router and added `uia` inspector command.
 - Added `tests/test_tier3_vision.py` and `tests/test_router.py`.
 
+## Phase D (v0.2.0): Local Web HUD, Offline Voice & Final Docs
+- Added `src/local_skydive/voice.py` (optional offline `faster-whisper` transcription with temp file cleanup).
+- Added `src/local_skydive/server.py` (loopback FastAPI server with `/api/v1/command`, `/api/v1/confirm`, `/api/v1/voice/transcribe`, `/api/v1/status`, and `/health`).
+- Added responsive, semantic, accessible HUD under `src/local_skydive/static/` (`index.html`, `styles.css`, `app.js`).
+- Added `hud` command to `src/local_skydive/cli.py` and API tests in `tests/test_server.py`.
+- Rewrote `README.md`, `docs/ARCHITECTURE.md`, and `docs/BENCHMARKS.md` with real measured Tier 1/2/3 results on `qwen3.5:2b`.
+
+
 
 
 

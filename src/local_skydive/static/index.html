@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Local Skydive</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="healthDot" aria-hidden="true"></span>
+      <h1>Local Skydive</h1>
+    </div>
+    <p class="status-text" id="healthText" aria-live="polite">Checking local engine...</p>
+  </header>
+
+  <main class="container">
+    <section class="card" aria-labelledby="command-heading">
+      <h2 id="command-heading" class="section-title">Command Bar</h2>
+      <p class="subtitle">Text-first, vision-last desktop control. Runs 100% locally at zero cost.</p>
+
+      <form id="commandForm" class="command-form">
+        <label class="sr-only" for="commandInput">Enter a desktop command</label>
+        <input
+          id="commandInput"
+          type="text"
+          name="command"
+          autocomplete="off"
+          placeholder="Try: open Notepad, mute, click Save, or describe screen..."
+          required
+        />
+        <div class="button-row">
+          <button type="button" id="micButton" class="btn btn-secondary" aria-pressed="false">
+            Hold / Tap Mic
+          </button>
+          <button type="submit" id="runButton" class="btn btn-primary">Run</button>
+        </div>
+      </form>
+
+      <div class="toggles">
+        <label class="toggle">
+          <input type="checkbox" id="dryRunToggle" />
+          <span>Dry run (preview only)</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="confirmAllToggle" />
+          <span>Confirm every click &amp; type</span>
+        </label>
+      </div>
+
+      <div class="chips" aria-label="Quick examples">
+        <button type="button" class="chip" data-cmd="open Notepad">open Notepad</button>
+        <button type="button" class="chip" data-cmd="mute">mute</button>
+        <button type="button" class="chip" data-cmd="new tab">new tab</button>
+        <button type="button" class="chip" data-cmd="snap left">snap left</button>
+        <button type="button" class="chip" data-cmd="click the Save button">click Save</button>
+      </div>
+    </section>
+
+    <section id="confirmBanner" class="card confirm-card" hidden aria-live="assertive">
+      <h2 class="section-title">Confirmation Required</h2>
+      <p id="confirmMessage"></p>
+      <div class="button-row">
+        <button type="button" id="approveButton" class="btn btn-primary">Approve</button>
+        <button type="button" id="cancelButton" class="btn btn-secondary">Cancel</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="log-heading">
+      <div class="log-header">
+        <h2 id="log-heading" class="section-title">Activity &amp; Latency</h2>
+        <span id="modelBadge" class="badge">qwen3.5:2b</span>
+      </div>
+      <ul id="historyList" class="history-list" aria-live="polite">
+        <li class="empty-state">No commands yet. Tier 1 runs in milliseconds with 0 LLM calls.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
