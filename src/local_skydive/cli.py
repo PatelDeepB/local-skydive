@@ -61,6 +61,25 @@ def list_apps(limit: int = typer.Option(25, help="Maximum apps to display.")) ->
     console.print(table)
 
 
+@app.command("hud")
+def launch_hud(
+    host: str = typer.Option("127.0.0.1", help="Loopback bind host."),
+    port: int = typer.Option(8765, help="Local port for the HUD web UI."),
+    open_browser: bool = typer.Option(True, "--open/--no-open", help="Open the HUD in your default browser."),
+) -> None:
+    """Start the local loopback HUD server with voice and dry-run controls."""
+    import threading
+    import webbrowser
+    import uvicorn
+    from local_skydive.server import create_app
+
+    url = f"http://{host}:{port}"
+    console.print(f"[green]Starting Local Skydive HUD at {url}[/green]")
+    if open_browser:
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    uvicorn.run(create_app(load_settings()), host=host, port=port, log_level="warning")
+
+
 @app.command("doctor")
 def doctor() -> None:
     """Print active settings, Ollama status, and installed models."""
