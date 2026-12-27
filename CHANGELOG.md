@@ -30,6 +30,13 @@ All notable changes for every phase of `local-skydive` are documented here.
 - Added `models.py`, `config.py`, `logger.py`, `safety.py`, `windows_actions.py`, `tier1_instant.py`, and `cli.py`.
 - Added unit tests `tests/test_tier1_instant.py` and `tests/test_safety.py`.
 
+## Phase B (v0.2.0): Windows UI Automation Bridge & Qwen 3.5 Tier 2 Planner
+- Added `native/uia_helper.ps1` (uses Microsoft-signed PowerShell + `UIAutomationClient`, avoiding Windows 11 Smart App Control `WinError 4551` blocks on unsigned compiled helper `.exe` files; foreground-window only, skips password fields).
+- Added `src/local_skydive/uia_bridge.py`, `src/local_skydive/ollama_client.py` (`think: false`, strict JSON schema, Qwen 3.5), and `src/local_skydive/tier2_uia.py` (0-LLM direct control match + Qwen 3.5 fallback).
+- Added `tests/test_uia_bridge.py` and `tests/test_tier2_uia.py`.
+- Updated `.gitignore` for Python cache artifacts and untracked accidental `__pycache__/*.pyc` files.
+
+
 
 
 
