@@ -24,5 +24,12 @@ All notable changes for every phase of `local-skydive` are documented here.
 - Added `docs/BENCHMARKS.md` with real measured cold, cached-warm, and uncached-warm vision latency and RAM readings on reference hardware (i5-13420H, Intel UHD Graphics, 15.7 GB RAM).
 - Updated `README.md` with verified `Opensky 0.9.15` Authenticode signer details and benchmark summary.
 
+## Phase A (v0.2.0): Text-First Rewrite & Tier 1 Instant Engine
+- Removed v1 Opensky-only PowerShell wrappers in favor of a standalone, modular, strictly typed Python 3.12+ package (`src/local_skydive/`).
+- Set modern default model to `qwen3.5:2b` (with `qwen3.5:0.8b` ultra-fast and `qwen3.5:4b` accurate options; zero Qwen 2.5 references).
+- Added `models.py`, `config.py`, `logger.py`, `safety.py`, `windows_actions.py`, `tier1_instant.py`, and `cli.py`.
+- Added unit tests `tests/test_tier1_instant.py` and `tests/test_safety.py`.
+
+
 
 
